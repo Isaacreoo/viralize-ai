@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Viralize AI</title>
+  <style>
+    :root{
+      --bg:#0b0b0f;
+      --card:#14141c;
+      --text:#f3f4f6;
+      --muted:#a7a7b4;
+      --orange:#ff4d00;
+      --red:#d60000;
+      --line:#262636;
+      --ok:#16a34a;
+    }
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif}
+    body{margin:0;background:radial-gradient(1200px 600px at 20% -10%, rgba(255,77,0,.25), transparent),
+                     radial-gradient(900px 500px at 90% 10%, rgba(214,0,0,.18), transparent),
+                     var(--bg); color:var(--text);}
+    header{position:sticky;top:0;background:rgba(11,11,15,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
+    .wrap{max-width:1100px;margin:0 auto;padding:14px 16px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--orange),var(--red))}
+    nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    button, .btn{
+      background:linear-gradient(135deg, rgba(255,77,0,.14), rgba(214,0,0,.12));
+      border:1px solid rgba(255,77,0,.35);
+      color:var(--text); padding:10px 12px; border-radius:10px;
+      cursor:pointer;
+    }
+    button.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}
+    button:active{transform:translateY(1px)}
+    main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+    .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
+    @media (max-width: 920px){ .grid{grid-template-columns:1fr} }
+    .card{background:rgba(20,20,28,.92);border:1px solid var(--line);border-radius:14px;padding:14px}
+    .card h2{margin:0 0 10px;font-size:16px}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    input, textarea, select{
+      width:100%; padding:10px 10px; border-radius:10px;
+      border:1px solid var(--line); background:#0f0f16; color:var(--text);
+      outline:none;
+    }
+    textarea{min-height:88px;resize:vertical}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .muted{color:var(--muted);font-size:13px;line-height:1.35}
+    .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);padding:8px 10px;border-radius:999px;color:var(--muted);font-size:12px}
+    .kpi{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    .kpi b{color:var(--text)}
+    .list{display:flex;flex-direction:column;gap:10px}
+    .item{border:1px solid var(--line);border-radius:12px;padding:10px;background:#0f0f16}
+    .item .top{display:flex;justify-content:space-between;gap:10px}
+    .tag{font-size:12px;color:var(--muted)}
+    .score{font-weight:700;color:var(--orange)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .success{color:var(--ok)}
+    .hide{display:none}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <div style="font-weight:800;letter-spacing:.2px">Viralize AI</div>
+        <div class="muted">Educacional ? venda suave • Estratégia camaleão</div>
+      </div>
+    </div>
+    <nav>
+      <button class="secondary" onclick="ui.tab('dashboard')">Painel</button>
+      <button class="secondary" onclick="ui.tab('brief')">Brief</button>
+      <button class="secondary" onclick="ui.tab('insights')">Insights</button>
+      <button class="secondary" onclick="ui.tab('gerar')">Gerar pacote</button>
+      <button class="secondary" onclick="ui.tab('config')">Config</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="dashboard" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2>Hoje (camaleão)</h2>
+        <div class="muted">O sistema prioriza seus insights mais recentes (últimos 365 dias) e tenta “ressuscitar” formatos antigos que combinam com o que está voltando.</div>
+        <div class="kpi" id="kpis"></div>
+        <div class="actions">
+          <button onclick="app.seed()">Criar exemplos</button>
+          <button class="secondary" onclick="app.exportAll()">Exportar tudo</button>
+          <button class="secondary" onclick="app.reset()">Zerar dados</button>
+        </div>
+        <div id="msg" class="muted" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Top recomendações</h2>
+        <div id="recs" class="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="brief" class="tab hide">
+    <div class="card">
+      <h2>Brief do nicho</h2>
+      <div class="row">
+        <div>
+          <label>Nicho/negócio</label>
+          <input id="b_nicho" placeholder="Ex.: barbearia premium / loja de suplementos / serviços..." />
+        </div>
+        <div>
+          <label>Tom</label>
+          <select id="b_tom">
+            <option>Profissional e estrategista</option>
+            <option>Profissional e direto</option>
+            <option>Didático e calmo</option>
+          </select>
+        </div>
+      </div>
+      <label>Promessa principal (o que a pessoa ganha)</label>
+      <input id="b_promessa" placeholder="Ex.: reduzir custo, ganhar tempo, melhorar resultado..." />
+
+      <label>Oferta (o que vende no final)</label>
+      <input id="b_oferta" placeholder="Ex.: consulta, produto, link, orçamento, mentoria..." />
+
+      <label>Palavras-chave (separadas por vírgula)</label>
+      <input id="b_keywords" placeholder="Ex.: atendimento, preço, resultado, antes e depois..." />
+
+      <div class="actions">
+        <button onclick="app.saveBrief()">Salvar brief</button>
+        <span id="briefSaved" class="muted"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="insights" class="tab hide">
+    <div class="grid">
+      <div class="card">
+        <h2>Novo insight (manual)</h2>
+        <div class="row">
+          <div>
+            <label>Rede</label>
+            <select id="i_rede">
+              <option>TikTok</option><option>Instagram</option><option>YouTube</option><option>Kwai</option><option>Outra</option>
+            </select>
+          </div>
+          <div>
+            <label>Data (quando você viu)</label>
+            <input id="i_data" type="date" />
+          </div>
+        </div>
+
+        <label>Link (opcional)</label>
+        <input id="i_link" placeholder="Cole aqui o link do vídeo/post" />
+
+        <label>Formato</label>
+        <select id="i_formato">
+          <option>Lista (3 erros / 3 passos)</option>
+          <option>Mito vs verdade</option>
+          <option>Antes e depois</option>
+          <option>Story curto (problema ? virada ? solução)</option>
+          <option>Prova rápida (demo / print / bastidor)</option>
+        </select>
+
+        <label>Gancho (texto exato do começo)</label>
+        <input id="i_gancho" placeholder="Ex.: Pare de fazer isso se você quer..." />
+
+        <div class="row">
+          <div>
+            <label>Duração (seg)</label>
+            <input id="i_dur" type="number" min="5" max="120" value="30" />
+          </div>
+          <div>
+            <label>Nota (0–10) do potencial</label>
+            <input id="i_nota" type="number" min="0" max="10" value="8" />
+          </div>
+        </div>
+
+        <label>Observações (o que fez funcionar)</label>
+        <textarea id="i_obs" placeholder="Ex.: corte rápido, legenda forte, prova no meio, CTA no fim..."></textarea>
+
+        <div class="actions">
+          <button onclick="app.addInsight()">Salvar insight</button>
+          <button class="secondary" onclick="app.exportInsights()">Exportar insights</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Seus insights (último ano)</h2>
+        <div id="insightList" class="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gerar" class="tab hide">
+    <div class="card">
+      <h2>Gerar pacote (educa ? vende)</h2>
+      <div class="muted">Escolha um insight salvo e o Viralize AI monta roteiro, cenas, edição e câmera.</div>
+
+      <label>Insight base</label>
+      <select id="g_base"></select>
+
+      <label>Objetivo do vídeo</label>
+      <select id="g_obj">
+        <option>Educar e criar autoridade</option>
+        <option>Quebrar objeção e vender suave</option>
+        <option>Explicar e puxar para orçamento</option>
+      </select>
+
+      <label>Produto/serviço citado (opcional)</label>
+      <input id="g_prod" placeholder="Ex.: avaliação, consulta, kit, orçamento..." />
+
+      <div class="actions">
+        <button onclick="app.generate()">Gerar</button>
+        <button class="secondary" onclick="app.copy()">Copiar texto</button>
+      </div>
+
+      <label>Pacote pronto</label>
+      <textarea id="g_out" class="mono"></textarea>
+      <div id="copyMsg" class="muted"></div>
+    </div>
+  </section>
+
+  <section id="config" class="tab hide">
+    <div class="card">
+      <h2>Configurações locais</h2>
+      <div class="muted">Sem login e sem servidor: tudo fica só neste navegador. Se apagar o cache, perde os dados.</div>
+      <label>PIN simples (opcional)</label>
+      <input id="c_pin" placeholder="Ex.: 1234" />
+      <div class="actions">
+        <button onclick="app.savePin()">Salvar PIN</button>
+        <span id="pinMsg" class="muted"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const store = {
+  get(k, fallback){ try{ return JSON.parse(localStorage.getItem(k)) ?? fallback }catch{ return fallback } },
+  set(k, v){ localStorage.setItem(k, JSON.stringify(v)) }
+};
+
+const ui = {
+  tab(id){
+    document.querySelectorAll('.tab').forEach(el => el.classList.add('hide'));
+    document.getElementById(id).classList.remove('hide');
+    app.render();
+  }
+};
+
+const app = {
+  keys:{ brief:'va_brief', insights:'va_insights', pin:'va_pin' },
+
+  init(){
+    // default date today
+    const d = new Date(); const iso = d.toISOString().slice(0,10);
+    const i_data = document.getElementById('i_data');
+    if(i_data) i_data.value = iso;
+
+    this.render();
+  },
+
+  reset(){
+    if(!confirm('Zerar tudo?')) return;
+    localStorage.removeItem(this.keys.brief);
+    localStorage.removeItem(this.keys.insights);
+    document.getElementById('msg').textContent = 'Dados zerados.';
+    this.render();
+  },
+
+  seed(){
+    const now = new Date();
+    const daysAgo = n => new Date(now.getTime() - n*86400000).toISOString().slice(0,10);
+    const demo = [
+      {rede:'Instagram', data:daysAgo(4), link:'', formato:'Lista (3 erros / 3 passos)', gancho:'3 erros que fazem você gastar mais e nem percebe', dur:28, nota:9, obs:'Legenda grande + exemplo rápido + CTA leve'},
+      {rede:'TikTok', data:daysAgo(12), link:'', formato:'Mito vs verdade', gancho:'Mito: preço baixo vende mais. Verdade: isso...', dur:32, nota:8, obs:'Corte a cada frase + prova no meio'},
+      {rede:'YouTube', data:daysAgo(40), link:'', formato:'Prova rápida (demo / print / bastidor)', gancho:'Olha como eu resolvo isso em 20 segundos', dur:21, nota:7, obs:'Começa mostrando o resultado'}
+    ];
+    store.set(this.keys.insights, demo);
+    document.getElementById('msg').textContent = 'Exemplos criados.';
+    this.render();
+  },
+
+  saveBrief(){
+    const brief = {
+      nicho: b_nicho.value.trim(),
+      tom: b_tom.value,
+      promessa: b_promessa.value.trim(),
+      oferta: b_oferta.value.trim(),
+      keywords: b_keywords.value.split(',').map(s=>s.trim()).filter(Boolean)
+    };
+    store.set(this.keys.brief, brief);
+    briefSaved.textContent = 'Salvo ?';
+    setTimeout(()=> briefSaved.textContent='', 1500);
+    this.render();
+  },
+
+  addInsight(){
+    const item = {
+      rede: i_rede.value,
+      data: i_data.value || new Date().toISOString().slice(0,10),
+      link: i_link.value.trim(),
+      formato: i_formato.value,
+      gancho: i_gancho.value.trim(),
+      dur: Number(i_dur.value || 30),
+      nota: Number(i_nota.value || 0),
+      obs: i_obs.value.trim()
+    };
+    if(!item.gancho){ alert('Coloque o gancho.'); return; }
+    const list = store.get(this.keys.insights, []);
+    list.unshift(item);
+    store.set(this.keys.insights, list);
+
+    i_link.value=''; i_gancho.value=''; i_obs.value='';
+    document.getElementById('msg').textContent = 'Insight salvo.';
+    this.render();
+    ui.tab('insights');
+  },
+
+  exportInsights(){
+    const list = store.get(this.keys.insights, []);
+    const text = list.map((x,i)=>
+      `${i+1}) [${x.data}] ${x.rede} • ${x.formato} • ${x.dur}s • nota ${x.nota}\nGancho: ${x.gancho}\nObs: ${x.obs}\nLink: ${x.link}\n`
+    ).join('\n');
+    this.download('viralize-ai-insights.txt', text || 'Sem dados.');
+  },
+
+  exportAll(){
+    const brief = store.get(this.keys.brief, {});
+    const list = store.get(this.keys.insights, []);
+    const text =
+`VIRALIZE AI — EXPORT
+Brief:
+- Nicho: ${brief.nicho||''}
+- Tom: ${brief.tom||''}
+- Promessa: ${brief.promessa||''}
+- Oferta: ${brief.oferta||''}
+- Keywords: ${(brief.keywords||[]).join(', ')}
+
+Insights (${list.length}):
+` + list.map((x,i)=>`- ${x.data} | ${x.rede} | ${x.formato} | ${x.dur}s | nota ${x.nota} | ${x.gancho}`).join('\n');
+    this.download('viralize-ai-export.txt', text);
+  },
+
+  savePin(){
+    store.set(this.keys.pin, (c_pin.value||'').trim());
+    pinMsg.textContent = 'Salvo ?';
+    setTimeout(()=> pinMsg.textContent='', 1500);
+  },
+
+  render(){
+    // KPIs + recommendations
+    const insights = store.get(this.keys.insights, []);
+    const brief = store.get(this.keys.brief, {});
+
+    // last 365 days filter
+    const cutoff = new Date(Date.now() - 365*86400000);
+    const lastYear = insights.filter(x => new Date(x.data) >= cutoff);
+
+    const avg = (arr)=> arr.length ? (arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1) : '0.0';
+    const top = [...lastYear].sort((a,b)=>b.nota-a.nota).slice(0,3);
+
+    const kpis = document.getElementById('kpis');
+    if(kpis){
+      kpis.innerHTML = '';
+      const pills = [
+        `Nicho: <b>${brief.nicho || 'não definido'}</b>`,
+        `Insights (1 ano): <b>${lastYear.length}</b>`,
+        `Média de nota: <b>${avg(lastYear.map(x=>x.nota))}</b>`,
+        `Top formato: <b>${this.topFormat(lastYear) || '—'}</b>`
+      ];
+      pills.forEach(html=>{
+        const div = document.createElement('div');
+        div.className='pill';
+        div.innerHTML = html;
+        kpis.appendChild(div);
+      });
+    }
+
+    const recs = document.getElementById('recs');
+    if(recs){
+      recs.innerHTML = '';
+      if(!top.length){
+        recs.innerHTML = `<div class="muted">Salve 3–5 insights e o painel começa a recomendar automaticamente.</div>`;
+      } else {
+        top.forEach(x=>{
+          const div = document.createElement('div');
+          div.className='item';
+          div.innerHTML = `
+            <div class="top">
+              <div>
+                <div style="font-weight:700">${x.gancho}</div>
+                <div class="tag">${x.rede} • ${x.formato} • ${x.dur}s • ${x.data}</div>
+              </div>
+              <div class="score">${x.nota}/10</div>
+            </div>
+            <div class="muted" style="margin-top:8px">${x.obs || 'Sem observações.'}</div>
+            <div class="actions">
+              <button onclick="app.useAsBase('${this.hash(x)}')">Usar como base</button>
+            </div>
+          `;
+          recs.appendChild(div);
+        });
+      }
+    }
+
+    // list insights
+    const insightList = document.getElementById('insightList');
+    if(insightList){
+      insightList.innerHTML='';
+      lastYear.slice(0,30).forEach((x,idx)=>{
+        const div = document.createElement('div');
+        div.className='item';
+        div.innerHTML = `
+          <div class="top">
+            <div>
+              <div style="font-weight:700">${x.gancho}</div>
+              <div class="tag">${x.data} • ${x.rede} • ${x.formato} • ${x.dur}s</div>
+            </div>
+            <div class="score">${x.nota}</div>
+          </div>
+          <div class="actions">
+            <button class="secondary" onclick="app.del(${idx})">Excluir</button>
+          </div>
+        `;
+        insightList.appendChild(div);
+      });
+      if(!lastYear.length) insightList.innerHTML = `<div class="muted">Sem insights no último ano.</div>`;
+    }
+
+    // generator dropdown
+    const gbase = document.getElementById('g_base');
+    if(gbase){
+      gbase.innerHTML='';
+      lastYear.forEach(x=>{
+        const opt = document.createElement('option');
+        opt.value = this.hash(x);
+        opt.textContent = `${x.data} • ${x.rede} • ${x.formato} • nota ${x.nota} — ${x.gancho.slice(0,60)}`;
+        gbase.appendChild(opt);
+      });
+      if(!lastYear.length){
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Salve um insight primeiro';
+        gbase.appendChild(opt);
+      }
+    }
+  },
+
+  del(idx){
+    const insights = store.get(this.keys.insights, []);
+    // idx refers to lastYear subset; simplest: delete by exact match of gancho+data
+    const cutoff = new Date(Date.now() - 365*86400000);
+    const lastYear = insights.filter(x => new Date(x.data) >= cutoff);
+    const target = lastYear[idx];
+    if(!target) return;
+
+    const newList = insights.filter(x => !(x.data===target.data && x.gancho===target.gancho && x.rede===target.rede));
+    store.set(this.keys.insights, newList);
+    this.render();
+  },
+
+  useAsBase(h){
+    ui.tab('gerar');
+    setTimeout(()=> {
+      const gbase = document.getElementById('g_base');
+      if(gbase) gbase.value = h;
+    }, 50);
+  },
+
+  generate(){
+    const brief = store.get(this.keys.brief, {});
+    const insights = store.get(this.keys.insights, []);
+    const cutoff = new Date(Date.now() - 365*86400000);
+    const lastYear = insights.filter(x => new Date(x.data) >= cutoff);
+
+    const baseHash = (g_base.value || '').trim();
+    const base = lastYear.find(x => this.hash(x) === baseHash) || lastYear[0];
+    if(!base){ alert('Salve um insight primeiro.'); return; }
+
+    const prod = (g_prod.value || brief.oferta || '').trim();
+    const nicho = (brief.nicho || 'seu nicho').trim();
+    const promessa = (brief.promessa || 'um resultado claro').trim();
+
+    const hook = this.makeHook(base, nicho, promessa);
+    const script =
+`VIRALIZE AI — PACOTE (educa ? vende)
+
+Base: ${base.rede} • ${base.formato} • ${base.dur}s • nota ${base.nota}
+Gancho original: ${base.gancho}
+
+ROTEIRO (30–40s)
+0–2s (Hook):
+- ${hook}
+
+3–12s (Educa):
+- Contexto em 1 frase: “O motivo de isso acontecer é ___”.
+- 2 sinais rápidos (prova): “Se você vê ___ e ___, é isso.”
+
+13–28s (Aplicação em 3 passos):
+1) Passo 1 (ação simples e visual).
+2) Passo 2 (erro comum + correção).
+3) Passo 3 (checagem final / dica avançada).
+
+29–40s (CTA venda suave):
+- “Se você quer ${promessa} em ${nicho}, ${prod ? `eu posso te ajudar com: ${prod}.` : 'me chama no direct / comenta “MODELO”.'}”
+
+CENAS (captação)
+- Take A (meio-corpo, câmera na altura dos olhos).
+- Take B (close no detalhe/objeto/tela por 1–2s).
+- Take C (b-roll do resultado / antes?depois).
+- Take D (tela com 3 passos em texto).
+
+EDIÇÃO (profissional)
+- Corte a cada frase; remove pausas.
+- Legenda sempre (alto contraste) e destaca 1 palavra-chave por frase.
+- Zoom leve em 2 momentos (na prova e no passo 2).
+- Música baixa (não competir com a voz).
+
+CÂMERA (posicionamento)
+- Enquadramento: do peito para cima, rosto central.
+- Luz: frontal (janela/softbox); evita luz atrás.
+- Áudio: o mais importante (fone com microfone já ajuda).`;
+
+    g_out.value = script;
+    copyMsg.textContent = 'Pacote gerado ?';
+    setTimeout(()=> copyMsg.textContent='', 1500);
+  },
+
+  makeHook(base, nicho, promessa){
+    // hook camaleão: pega a “vibe” do gancho base e transforma em autoridade/educação
+    const raw = (base.gancho || '').toLowerCase();
+    if(raw.includes('erro') || raw.includes('erros')) return `3 erros que parecem inofensivos e travam ${promessa} em ${nicho}`;
+    if(raw.includes('mito')) return `Mito que está te fazendo perder ${promessa} em ${nicho} (e o que fazer no lugar)`;
+    if(raw.includes('olha') || raw.includes('como')) return `Olha como ajustar isso em 20 segundos para ganhar ${promessa} em ${nicho}`;
+    return `Se você quer ${promessa} em ${nicho}, pare de fazer isso hoje`;
+  },
+
+  topFormat(list){
+    const map = {};
+    list.forEach(x=> map[x.formato] = (map[x.formato]||0) + 1);
+    const entries = Object.entries(map).sort((a,b)=>b[1]-a[1]);
+    return entries[0]?.[0] || '';
+  },
+
+  hash(obj){
+    return btoa(unescape(encodeURIComponent(`${obj.data}|${obj.rede}|${obj.gancho}|${obj.formato}|${obj.dur}|${obj.nota}`))).slice(0,16);
+  },
+
+  copy(){
+    const t = g_out.value || '';
+    if(!t){ copyMsg.textContent = 'Gere um pacote primeiro.'; return; }
+    navigator.clipboard.writeText(t).then(()=>{
+      copyMsg.textContent = 'Copiado ?';
+      setTimeout(()=> copyMsg.textContent='', 1500);
+    }).catch(()=>{
+      copyMsg.textContent = 'Não deu para copiar (permissão do navegador).';
+    });
+  },
+
+  download(filename, text){
+    const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+};
+
+app.init();
+</script>
+</body>
+</html>
